@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#3a2a14">
+<title>Arrakis Companion</title>
+<style>
+:root{
+  color-scheme: dark;
+  --spice:#e8741f;
+  --spice-deep:#c75b1e;
+  --gold:#e3b657;
+  --sand:#f0e2c4;
+  --sand-dim:#cdb98f;
+  --glass:rgba(255,247,232,.10);
+  --glass-2:rgba(255,247,232,.16);
+  --glass-line:rgba(255,236,200,.28);
+  --glass-shadow:rgba(20,10,0,.35);
+  --txt:#fbf3e2;
+  --txt-dim:#d8c39a;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0;user-select:none;-webkit-user-select:none}
+html,body{height:100%}
+body{
+  font-family:-apple-system,"SF Pro Text","Segoe UI",system-ui,sans-serif;
+  color:var(--txt);
+  background:#2a1c0c;
+  /* warm Arrakis dusk gradient base */
+  background:
+    radial-gradient(130% 90% at 20% -5%, #c7741f 0%, transparent 45%),
+    radial-gradient(120% 100% at 90% 10%, #8a3a12 0%, transparent 50%),
+    linear-gradient(160deg, #43300f 0%, #2a1c0c 55%, #1a1206 100%);
+  background-attachment:fixed;
+  -webkit-font-smoothing:antialiased;
+  overscroll-behavior:none;
+}
+/* floating spice motes for depth */
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.5;
+  background:
+    radial-gradient(2px 2px at 15% 30%, rgba(255,210,140,.5), transparent),
+    radial-gradient(2px 2px at 70% 60%, rgba(255,190,110,.4), transparent),
+    radial-gradient(1.5px 1.5px at 40% 80%, rgba(255,220,160,.4), transparent),
+    radial-gradient(1.5px 1.5px at 85% 25%, rgba(255,200,130,.35), transparent),
+    radial-gradient(2px 2px at 30% 55%, rgba(255,210,150,.3), transparent);
+}
+#app{position:relative;z-index:1;max-width:540px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding-bottom:96px}
+
+/* ---- glass primitive ---- */
+.glass{
+  background:var(--glass);
+  backdrop-filter:blur(20px) saturate(160%);
+  -webkit-backdrop-filter:blur(20px) saturate(160%);
+  border:1px solid var(--glass-line);
+  box-shadow:0 6px 22px var(--glass-shadow), inset 0 1px 0 rgba(255,255,255,.18);
+}
+
+/* ---- header ---- */
+header{
+  text-align:center;padding:calc(env(safe-area-inset-top) + 14px) 14px 12px;
+  position:sticky;top:0;z-index:20;
+  background:rgba(40,24,8,.45);
+  backdrop-filter:blur(24px) saturate(150%);
+  -webkit-backdrop-filter:blur(24px) saturate(150%);
+  border-bottom:1px solid var(--glass-line);
+}
+header h1{font-size:1rem;letter-spacing:.34em;text-transform:uppercase;font-weight:700;color:var(--gold);text-shadow:0 1px 8px rgba(227,182,87,.35)}
+header .sub{font-size:.58rem;letter-spacing:.46em;text-transform:uppercase;color:var(--sand-dim);margin-top:4px}
+
+/* ---- topbar ---- */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin:12px 14px 4px;padding:7px 10px;border-radius:18px;
+}
+.round-box{display:flex;align-items:center;gap:8px;font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--txt-dim);font-weight:700}
+.round-num{font-size:1.1rem;color:var(--gold);min-width:20px;text-align:center}
+.chip{
+  border:1px solid var(--glass-line);background:var(--glass-2);color:var(--gold);
+  width:32px;height:32px;border-radius:11px;font-size:1.2rem;font-weight:700;line-height:1;
+  display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);
+}
+.chip:active{transform:scale(.88);background:rgba(227,182,87,.25)}
+.pcount{display:flex;gap:5px}
+.pcount button{
+  border:1px solid var(--glass-line);background:var(--glass-2);color:var(--txt-dim);
+  min-width:34px;height:32px;padding:0 4px;border-radius:11px;font-weight:700;font-size:.78rem;backdrop-filter:blur(8px);
+}
+.pcount button.on{background:linear-gradient(180deg,var(--spice),var(--spice-deep));color:#fff;border-color:rgba(255,255,255,.3);box-shadow:0 0 14px rgba(232,116,31,.5)}
+
+/* ---- panels ---- */
+.panel{display:none;padding:8px 14px 4px;flex:1}
+.panel.active{display:block;animation:fade .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.section-title{font-size:.6rem;letter-spacing:.32em;text-transform:uppercase;color:var(--gold);font-weight:700;margin:10px 4px 12px;display:flex;align-items:center;gap:10px;opacity:.9}
+.section-title::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--glass-line),transparent)}
+
+/* ---- player card ---- */
+.pcard{border-radius:22px;margin-bottom:14px;overflow:hidden}
+.pcard.lead{border-color:rgba(232,116,31,.7);box-shadow:0 0 0 1px rgba(232,116,31,.5),0 8px 26px rgba(199,91,30,.35), inset 0 1px 0 rgba(255,255,255,.2)}
+.phead{display:flex;align-items:center;gap:10px;padding:11px 14px;background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.02));border-bottom:1px solid var(--glass-line)}
+.swatch{width:16px;height:16px;border-radius:50%;flex-shrink:0;box-shadow:0 0 10px var(--pc),inset 0 0 0 2px rgba(255,255,255,.35);background:var(--pc)}
+.pname{font-weight:700;font-size:.95rem;letter-spacing:.03em;flex:1;background:transparent;border:none;color:var(--txt);outline:none;min-width:0}
+.pname::placeholder{color:var(--sand-dim);opacity:.7}
+.strength-pill{font-size:.72rem;font-weight:700;background:rgba(0,0,0,.28);padding:5px 11px;border-radius:20px;display:flex;align-items:center;gap:5px;border:1px solid var(--glass-line)}
+.strength-pill b{font-size:1.05rem;color:var(--gold)}
+
+/* ---- COUNTER ROW: label | [−] number [+] ---- */
+.counter{
+  display:flex;align-items:center;gap:10px;
+  border-top:1px solid rgba(255,236,200,.12);padding:10px 12px;min-height:76px;
+}
+.counter:first-of-type{border-top:none}
+.counter .meta{flex:1;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.counter .meta .nm{font-size:.86rem;font-weight:700;display:flex;align-items:center;gap:7px;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.counter .meta .hint{font-size:.6rem;color:var(--txt-dim);letter-spacing:.03em;margin-top:2px}
+.counter .icn{font-size:1.05rem}
+/* explicit stepper: bounded big buttons flanking the number */
+.stepper{display:flex;align-items:center;gap:0;border:1px solid var(--glass-line);border-radius:14px;overflow:hidden;background:rgba(0,0,0,.22);flex-shrink:0}
+.stepper .sbtn{
+  width:52px;height:52px;display:flex;align-items:center;justify-content:center;
+  font-size:1.7rem;font-weight:400;line-height:1;color:rgba(255,255,255,.85);background:transparent;border:none;
+}
+.stepper .sbtn.minus{color:#f0a98c}
+.stepper .sbtn.plus{color:var(--gold)}
+.stepper .sbtn:active{background:rgba(255,255,255,.14)}
+.stepper .sbtn.minus:active{background:rgba(200,70,35,.32)}
+.stepper .sbtn.plus:active{background:rgba(232,116,31,.32)}
+.stepper .num{
+  min-width:54px;text-align:center;font-size:1.9rem;font-weight:800;color:var(--txt);
+  border-left:1px solid var(--glass-line);border-right:1px solid var(--glass-line);
+  font-variant-numeric:tabular-nums;padding:0 4px;
+}
+.counter.conflict{background:rgba(232,116,31,.06)}
+.counter.garrison{background:rgba(90,150,180,.05)}
+
+/* ---- resource tiles: name, big number, bounded −/+ row ---- */
+.res-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:rgba(255,236,200,.12)}
+.res-tile{background:var(--glass);min-height:118px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px 4px}
+.res-tile .rn{font-size:.55rem;letter-spacing:.12em;text-transform:uppercase;color:var(--txt-dim);font-weight:700}
+.res-tile .rv{font-size:1.9rem;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums;text-shadow:0 2px 10px rgba(0,0,0,.4);line-height:1}
+.res-tile .rbtns{display:flex;gap:7px}
+.res-tile .rbtns button{
+  width:40px;height:40px;border-radius:11px;border:1px solid var(--glass-line);background:rgba(0,0,0,.22);
+  font-size:1.4rem;font-weight:400;line-height:1;display:flex;align-items:center;justify-content:center;
+}
+.res-tile .rbtns .minus{color:#f0a98c}
+.res-tile .rbtns .plus{color:var(--gold)}
+.res-tile .rbtns button:active{transform:scale(.88);background:rgba(232,116,31,.28)}
+
+/* ---- influence ---- */
+.inf-block{padding:12px 14px}
+.inf-row{display:flex;align-items:center;gap:9px;margin:10px 0}
+.inf-name{font-size:.72rem;font-weight:700;width:76px;flex-shrink:0}
+.inf-track{display:flex;gap:4px;flex:1}
+.pip{flex:1;height:20px;border-radius:6px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.10);transition:background .15s}
+.pip.on{background:var(--ifc);box-shadow:0 0 8px var(--ifc)}
+.pip.vp{border-color:var(--gold);border-width:1.5px}
+.inf-step{display:flex;gap:6px}
+.inf-step button{width:34px;height:30px;border-radius:9px;border:1px solid var(--glass-line);background:var(--glass-2);font-weight:700;font-size:1.1rem;color:var(--gold);backdrop-filter:blur(6px)}
+.inf-step button:active{transform:scale(.88);background:rgba(227,182,87,.25)}
+.inf-legend{font-size:.58rem;color:var(--txt-dim);margin-top:10px;letter-spacing:.03em;line-height:1.4}
+
+/* ---- combat resolver ---- */
+.resolver{border-radius:22px;padding:14px;margin-bottom:14px}
+.resolver h3{font-size:.6rem;letter-spacing:.3em;text-transform:uppercase;color:var(--gold);margin-bottom:11px;text-align:center}
+.rank-list{display:flex;flex-direction:column;gap:8px}
+.rank-item{display:flex;align-items:center;gap:11px;background:rgba(255,255,255,.06);border:1px solid var(--glass-line);border-radius:14px;padding:10px 13px}
+.rank-pos{font-size:1rem;font-weight:800;width:30px;text-align:center}
+.rank-pos.p1{color:var(--gold);text-shadow:0 0 12px rgba(227,182,87,.6)}
+.rank-pos.p2{color:#d7dee9}
+.rank-pos.p3{color:#d9a373}
+.rank-dot{width:13px;height:13px;border-radius:50%;flex-shrink:0;box-shadow:0 0 8px var(--rc)}
+.rank-nm{flex:1;font-size:.85rem;font-weight:700}
+.rank-str{font-size:1.05rem;font-weight:800;color:var(--spice)}
+.rank-sw{font-size:.56rem;color:var(--gold);letter-spacing:.04em;display:block;margin-top:1px}
+.rank-empty{font-size:.74rem;color:var(--txt-dim);text-align:center;padding:10px}
+.tie-note{font-size:.64rem;color:var(--gold);text-align:center;margin-top:11px;line-height:1.5;opacity:.95}
+
+.action-bar{display:flex;gap:9px;margin:4px 0 16px}
+.action-bar button{flex:1;padding:13px;border-radius:15px;font-size:.66rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;border:1px solid var(--glass-line);background:var(--glass-2);color:var(--gold);backdrop-filter:blur(10px)}
+.action-bar button:active{transform:scale(.96)}
+.action-bar button.danger{background:linear-gradient(180deg,rgba(199,91,30,.85),rgba(138,58,18,.85));color:#fff;border-color:rgba(255,180,120,.4)}
+
+.help{font-size:.62rem;color:var(--txt-dim);line-height:1.6;border-radius:16px;padding:12px 14px;margin-bottom:16px}
+.help b{color:var(--gold)}
+
+/* ---- VP ---- */
+.lead-list{display:flex;flex-direction:column;gap:10px}
+.lead-item{display:flex;align-items:center;gap:12px;border-radius:18px;padding:6px 8px 6px 14px;overflow:hidden;position:relative}
+.lead-item.win{border-color:rgba(227,182,87,.7);box-shadow:0 0 0 1px rgba(227,182,87,.5),0 8px 24px rgba(227,182,87,.25)}
+.lead-rk{font-size:1.1rem;font-weight:800;width:22px;text-align:center;color:var(--gold)}
+.lead-dot{width:16px;height:16px;border-radius:50%;flex-shrink:0;box-shadow:0 0 10px var(--pc)}
+.lead-nm{flex:1;font-weight:700;font-size:.92rem;display:flex;align-items:center;gap:8px}
+.win-flag{font-size:.52rem;background:var(--gold);color:#3a2a05;padding:3px 7px;border-radius:10px;font-weight:800;letter-spacing:.05em}
+.vp-counter{display:flex;align-items:stretch;border-radius:14px;overflow:hidden;border:1px solid var(--glass-line);min-width:118px;height:52px;background:rgba(0,0,0,.2)}
+.vp-counter .tz{width:40px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:700;color:rgba(255,255,255,.5)}
+.vp-counter .tz.minus:active{background:rgba(180,60,30,.25)}
+.vp-counter .tz.plus{color:var(--gold)}
+.vp-counter .tz.plus:active{background:rgba(232,116,31,.25)}
+.vp-counter .v{flex:1;display:flex;align-items:center;justify-content:center;font-size:1.7rem;font-weight:800;color:var(--txt);border-left:1px solid var(--glass-line);border-right:1px solid var(--glass-line);font-variant-numeric:tabular-nums}
+.vp-note{font-size:.62rem;color:var(--txt-dim);text-align:center;margin:14px 6px;letter-spacing:.02em;line-height:1.5}
+
+/* ---- bottom nav (glass dock) ---- */
+nav{
+  position:fixed;bottom:0;left:0;right:0;z-index:30;max-width:540px;margin:0 auto;
+  display:flex;padding:8px 10px calc(env(safe-area-inset-bottom) + 8px);gap:6px;
+  background:rgba(30,18,6,.55);
+  backdrop-filter:blur(28px) saturate(160%);
+  -webkit-backdrop-filter:blur(28px) saturate(160%);
+  border-top:1px solid var(--glass-line);
+}
+nav button{
+  flex:1;background:none;border:none;color:var(--sand-dim);padding:8px 2px;border-radius:16px;
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  font-size:.56rem;letter-spacing:.06em;text-transform:uppercase;font-weight:700;transition:.2s;
+}
+nav button .ti{font-size:1.3rem;line-height:1}
+nav button.active{color:var(--gold);background:rgba(255,255,255,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+nav button.active .ti{filter:drop-shadow(0 0 7px rgba(232,116,31,.8))}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Arrakis Companion</h1>
+    <div class="sub">Imperium · Uprising</div>
+  </header>
+
+  <div class="topbar glass">
+    <div class="round-box">
+      <button class="chip" onclick="bumpRound(-1)">−</button>
+      <span>Round</span><span class="round-num" id="roundNum">1</span>
+      <button class="chip" onclick="bumpRound(1)">+</button>
+    </div>
+    <div class="pcount" id="pcount"></div>
+  </div>
+
+  <!-- COMBAT -->
+  <section class="panel active" id="panel-combat">
+    <div class="resolver glass">
+      <h3>⚔ Conflict Resolution</h3>
+      <div class="rank-list" id="rankList"></div>
+      <div class="tie-note" id="tieNote"></div>
+    </div>
+    <div class="action-bar">
+      <button class="danger" onclick="newConflict()">↺ New Conflict</button>
+      <button onclick="clearSwords()">Clear Swords</button>
+    </div>
+    <div class="section-title">Forces</div>
+    <div id="combatCards"></div>
+    <div class="help glass">
+      Tap the <b>right side</b> of a number to add, <b>left side</b> to subtract. <b>Strength</b> = Conflict troops ×2 + sandworms ×3 + swords ×1. Only Conflict troops fight — Garrison sits out. ⟐ = sandworm holder, <b>doubles</b> their reward.
+    </div>
+  </section>
+
+  <!-- RESOURCES -->
+  <section class="panel" id="panel-res">
+    <div class="section-title">Spice · Solari · Water</div>
+    <div id="resCards"></div>
+  </section>
+
+  <!-- INFLUENCE -->
+  <section class="panel" id="panel-inf">
+    <div class="section-title">Faction Influence</div>
+    <div id="infCards"></div>
+  </section>
+
+  <!-- VICTORY -->
+  <section class="panel" id="panel-vp">
+    <div class="section-title">Victory Points</div>
+    <div class="lead-list" id="leadList"></div>
+    <div class="vp-note glass">Game ends when a player reaches <b>10 VP</b> (checked at round end) or the conflict deck runs out.</div>
+  </section>
+
+  <nav>
+    <button class="active" data-tab="combat" onclick="tab('combat')"><span class="ti">⚔</span>Combat</button>
+    <button data-tab="res" onclick="tab('res')"><span class="ti">◆</span>Resources</button>
+    <button data-tab="inf" onclick="tab('inf')"><span class="ti">❖</span>Influence</button>
+    <button data-tab="vp" onclick="tab('vp')"><span class="ti">★</span>Points</button>
+  </nav>
+</div>
+
+<script>
+"use strict";
+const KEY="duneUprisingTracker_v2";
+const COLORS=["#48a05f","#3b8fd1","#d23b3b","#9a64c4"];
+const CNAMES=["Green","Blue","Red","Purple"];
+const FACTIONS=[
+  {k:"emperor",n:"Emperor",c:"#e05050"},
+  {k:"guild",n:"Spacing Guild",c:"#3b9fd1"},
+  {k:"bg",n:"Bene Gesserit",c:"#a982e0"},
+  {k:"fremen",n:"Fremen",c:"#e89a3b"}
+];
+const INF_MAX=6;
+
+function blankPlayer(i){return{name:"",color:COLORS[i],garrison:0,conflict:0,sandworms:0,swords:0,spice:0,solari:0,water:0,vp:0,inf:{emperor:0,guild:0,bg:0,fremen:0}};}
+let state=load();
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.players)return s;}catch(e){}return{round:1,count:4,tab:"combat",players:[0,1,2,3].map(blankPlayer)};}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));}
+
+function tab(t){
+  state.tab=t;save();
+  document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+  document.getElementById("panel-"+t).classList.add("active");
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));
+  window.scrollTo(0,0);
+}
+function bumpRound(d){state.round=Math.max(1,state.round+d);save();document.getElementById("roundNum").textContent=state.round;}
+function setCount(n){state.count=n;save();renderCountBtns();renderAll();}
+function renderCountBtns(){const el=document.getElementById("pcount");el.innerHTML="";[2,3,4].forEach(n=>{const b=document.createElement("button");b.textContent=n+"P";if(n===state.count)b.classList.add("on");b.onclick=()=>setCount(n);el.appendChild(b);});}
+function active(){return state.players.slice(0,state.count);}
+
+function adj(pi,field,d,min=0,max=999){const p=state.players[pi];p[field]=Math.max(min,Math.min(max,p[field]+d));save();renderAll();}
+function adjInf(pi,fk,d){const p=state.players[pi];p.inf[fk]=Math.max(0,Math.min(INF_MAX,p.inf[fk]+d));save();renderAll();}
+function setName(pi,v){state.players[pi].name=v;save();renderRanks();renderLeader();}
+function strength(p){return p.conflict*2+p.sandworms*3+p.swords;}
+function pname(p,i){return p.name.trim()||CNAMES[i];}
+function escapeHtml(s){return(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+/* counter builder: label + bounded [−] number [+] stepper */
+function counter(pi,field,nm,hint,icn,cls,opts={}){
+  const v=state.players[pi][field];
+  const onPlus=opts.onPlus||`adj(${pi},'${field}',1)`;
+  const onMinus=opts.onMinus||`adj(${pi},'${field}',-1)`;
+  return `<div class="counter ${cls||''}">
+    <div class="meta"><span class="nm"><span class="icn">${icn}</span>${nm}</span><span class="hint">${hint}</span></div>
+    <div class="stepper">
+      <button class="sbtn minus" onclick="${onMinus}">−</button>
+      <span class="num">${v}</span>
+      <button class="sbtn plus" onclick="${onPlus}">+</button>
+    </div>
+  </div>`;
+}
+
+/* COMBAT */
+function moveToConflict(i){const p=state.players[i];if(p.garrison>0)p.garrison--;p.conflict++;save();renderAll();}
+function moveToGarrison(i){const p=state.players[i];if(p.conflict>0){p.conflict--;p.garrison++;}save();renderAll();}
+
+function renderCombat(){
+  const wrap=document.getElementById("combatCards");wrap.innerHTML="";
+  active().forEach((p,i)=>{
+    const s=strength(p);
+    const card=document.createElement("div");card.className="pcard glass";
+    card.innerHTML=`
+      <div class="phead" style="--pc:${p.color}">
+        <span class="swatch"></span>
+        <input class="pname" value="${escapeHtml(p.name)}" placeholder="${CNAMES[i]}" oninput="setName(${i},this.value)">
+        <span class="strength-pill">⚔ <b>${s}</b></span>
+      </div>
+      ${counter(i,'garrison','Garrison','reserve — sits out','🛡','garrison')}
+      ${counter(i,'conflict','Conflict','×2 each','⚔','conflict',{onPlus:`moveToConflict(${i})`,onMinus:`moveToGarrison(${i})`})}
+      ${counter(i,'sandworms','Sandworms','×3 · doubles reward','🪱','conflict')}
+      ${counter(i,'swords','Swords','×1 · per conflict','🗡','')}
+    `;
+    wrap.appendChild(card);
+  });
+}
+
+function renderRanks(){
+  const list=document.getElementById("rankList"),note=document.getElementById("tieNote");list.innerHTML="";
+  const ent=active().map((p,i)=>({p,i,s:strength(p)})).filter(e=>e.p.conflict>0||e.p.sandworms>0||e.p.swords>0);
+  if(!ent.length){list.innerHTML=`<div class="rank-empty">No forces in the conflict yet.</div>`;note.textContent="";setLead(-1);return;}
+  ent.sort((a,b)=>b.s-a.s);
+  let place=0,prev=null;const places=[];
+  ent.forEach((e,idx)=>{if(e.s!==prev){place=idx+1;prev=e.s;}places.push(place);});
+  const top=ent[0].s,leaders=ent.filter(e=>e.s===top);
+  ent.forEach((e,idx)=>{
+    const pos=places[idx],pc=pos<=3?("p"+pos):"";
+    const it=document.createElement("div");it.className="rank-item";
+    it.innerHTML=`<span class="rank-pos ${pc}">${pos}${suffix(pos)}</span>
+      <span class="rank-dot" style="--rc:${e.p.color};background:${e.p.color}"></span>
+      <span class="rank-nm">${escapeHtml(pname(e.p,e.i))}${e.p.sandworms>0?'<span class="rank-sw">⟐ ×2 reward</span>':''}</span>
+      <span class="rank-str">${e.s}</span>`;
+    list.appendChild(it);
+  });
+  let msg="";
+  if(leaders.length>1){
+    msg=`Tie for 1st (${leaders.length}): no 1st reward — each tied player takes the <b>2nd-place</b> reward, no card won.`;
+    if(state.count>=4)msg+=` Next player takes 3rd-place reward.`;
+  }else{
+    msg=`${escapeHtml(pname(leaders[0].p,leaders[0].i))} leads — wins 1st reward + the conflict card.`;
+  }
+  if(state.count<=3)msg+=` &nbsp;·&nbsp; 3P: no 3rd-place reward.`;
+  note.innerHTML=msg;
+  setLead(leaders.length===1?leaders[0].i:-1);
+}
+function setLead(i){document.querySelectorAll("#combatCards .pcard").forEach((c,idx)=>c.classList.toggle("lead",idx===i));}
+function suffix(n){return n===1?"st":n===2?"nd":n===3?"rd":"th";}
+function newConflict(){if(!confirm("End conflict? Conflict troops & sandworms return to supply, strength resets. Garrison stays."))return;active().forEach(p=>{p.conflict=0;p.sandworms=0;p.swords=0;});save();renderAll();}
+function clearSwords(){active().forEach(p=>p.swords=0);save();renderAll();}
+
+/* RESOURCES */
+function renderRes(){
+  const wrap=document.getElementById("resCards");wrap.innerHTML="";
+  const F=[["spice","Spice"],["solari","Solari"],["water","Water"]];
+  active().forEach((p,i)=>{
+    const card=document.createElement("div");card.className="pcard glass";
+    let tiles="";
+    F.forEach(([f,nm])=>{
+      tiles+=`<div class="res-tile">
+        <span class="rn">${nm}</span>
+        <span class="rv">${p[f]}</span>
+        <div class="rbtns">
+          <button class="minus" onclick="adj(${i},'${f}',-1)">−</button>
+          <button class="plus" onclick="adj(${i},'${f}',1)">+</button>
+        </div>
+      </div>`;
+    });
+    card.innerHTML=`<div class="phead" style="--pc:${p.color}"><span class="swatch"></span><input class="pname" value="${escapeHtml(p.name)}" placeholder="${CNAMES[i]}" oninput="setName(${i},this.value)"></div><div class="res-grid">${tiles}</div>`;
+    wrap.appendChild(card);
+  });
+}
+
+/* INFLUENCE */
+function renderInf(){
+  const wrap=document.getElementById("infCards");wrap.innerHTML="";
+  active().forEach((p,i)=>{
+    const card=document.createElement("div");card.className="pcard glass";
+    let rows="";
+    FACTIONS.forEach(f=>{
+      const lvl=p.inf[f.k];let pips="";
+      for(let n=1;n<=INF_MAX;n++){pips+=`<span class="pip ${n<=lvl?'on':''} ${(n===2||n===4)?'vp':''}" style="--ifc:${f.c}"></span>`;}
+      rows+=`<div class="inf-row"><span class="inf-name" style="color:${f.c}">${f.n}</span><div class="inf-track">${pips}</div><div class="inf-step"><button onclick="adjInf(${i},'${f.k}',-1)">−</button><button onclick="adjInf(${i},'${f.k}',1)">+</button></div></div>`;
+    });
+    card.innerHTML=`<div class="phead" style="--pc:${p.color}"><span class="swatch"></span><input class="pname" value="${escapeHtml(p.name)}" placeholder="${CNAMES[i]}" oninput="setName(${i},this.value)"></div><div class="inf-block">${rows}<div class="inf-legend">Outlined pip = milestone · Lvl 2 = +1 VP · Lvl 4 = Alliance token + bonus</div></div>`;
+    wrap.appendChild(card);
+  });
+}
+
+/* VP */
+function renderLeader(){
+  const wrap=document.getElementById("leadList");wrap.innerHTML="";
+  const ranked=active().map((p,i)=>({p,i})).sort((a,b)=>b.p.vp-a.p.vp);
+  const top=ranked.length?ranked[0].p.vp:0;
+  ranked.forEach((e,idx)=>{
+    const win=e.p.vp>=10&&e.p.vp===top;
+    const it=document.createElement("div");it.className="lead-item glass"+(win?" win":"");it.style.setProperty("--pc",e.p.color);
+    it.innerHTML=`<span class="lead-rk">${idx+1}</span>
+      <span class="lead-dot" style="background:${e.p.color}"></span>
+      <span class="lead-nm">${escapeHtml(pname(e.p,e.i))}${win?'<span class="win-flag">WIN ◆</span>':''}</span>
+      <div class="vp-counter">
+        <div class="tz minus" onclick="adj(${e.i},'vp',-1)">−</div>
+        <div class="v">${e.p.vp}</div>
+        <div class="tz plus" onclick="adj(${e.i},'vp',1)">+</div>
+      </div>`;
+    wrap.appendChild(it);
+  });
+}
+
+function renderAll(){renderCombat();renderRanks();renderRes();renderInf();renderLeader();}
+function init(){document.getElementById("roundNum").textContent=state.round;renderCountBtns();renderAll();tab(state.tab||"combat");}
+init();
+</script>
+</body>
+</html>
